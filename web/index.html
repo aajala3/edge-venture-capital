@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pitch Screener</title>
+<style>
+:root{
+  --bg:#f5f3ee; --card:#ffffff; --ink:#15191f; --ink2:#3d4550; --muted:#6c7480; --line:#e4e0d6; --line2:#efece4;
+  --accent:#0e7a6f; --accent2:#2f4fb8; --accent-soft:#e4f3f0; --focus:rgba(14,122,111,.22);
+  --ok:#157a3b; --ok-bg:#e6f4ea; --bad:#b4232a; --bad-bg:#fcebec; --warn:#a3620a; --warn-bg:#fdf2de; --na:#5b6470; --na-bg:#eceef1;
+  --shadow:0 1px 2px rgba(20,25,31,.04),0 8px 28px -12px rgba(20,25,31,.12);
+  --serif:ui-serif,"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1318; --card:#171c23; --ink:#eef0f3; --ink2:#c3c9d2; --muted:#8c95a1; --line:#2a313b; --line2:#222830;
+  --accent:#36c0ae; --accent2:#8ea6ff; --accent-soft:#12302d; --focus:rgba(54,192,174,.28);
+  --ok:#5fd68a; --ok-bg:#12301e; --bad:#ff7a80; --bad-bg:#3a1a1d; --warn:#f0b35a; --warn-bg:#352913; --na:#aab2be; --na-bg:#242a33;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -12px rgba(0,0,0,.6);
+}}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:420px;z-index:-1;pointer-events:none;
+  background:radial-gradient(900px 340px at 12% -10%,rgba(14,122,111,.13),transparent 70%),radial-gradient(700px 320px at 88% -20%,rgba(47,79,184,.12),transparent 70%)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* header */
+header.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0 8px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px -6px var(--accent)}
+.brand b{font-size:17px;letter-spacing:-.01em}.brand span{display:block;font-size:12.5px;color:var(--muted);margin-top:-2px}
+.engine-pill{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink2);background:var(--card);border:1px solid var(--line);padding:6px 12px;border-radius:99px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* hero */
+.hero{padding:30px 0 26px;max-width:760px}
+.hero h1{font:600 clamp(32px,4.4vw,48px)/1.08 var(--serif);letter-spacing:-.02em;margin:0 0 14px}
+.hero h1 em{font-style:italic;color:var(--accent)}
+.hero p{margin:0;color:var(--ink2);font-size:17px;max-width:620px}
+.flow{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;font-size:13px;color:var(--muted)}
+.flow i{font-style:normal;display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px}
+.flow i b{color:var(--accent);font-weight:700}
+
+/* layout */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:26px;align-items:start;padding-bottom:70px}
+@media(max-width:960px){.layout{grid-template-columns:1fr}.aside{position:static!important}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:24px 26px;margin-bottom:18px}
+.card h2{margin:0;font:600 19px/1.2 var(--serif);letter-spacing:-.01em;display:flex;align-items:center;gap:11px}
+.num{font:700 12px var(--sans);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:var(--accent-soft)}
+.card .sub{margin:6px 0 18px 35px;color:var(--muted);font-size:13.5px}
+.opt{font:500 11px var(--sans);color:var(--muted);border:1px solid var(--line);padding:1px 8px;border-radius:99px;margin-left:2px}
+label.f{display:block;font-weight:600;font-size:13px;margin:0 0 6px;color:var(--ink2)}
+.hint{font-weight:400;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:620px){.grid2{grid-template-columns:1fr}}
+.field{margin-bottom:16px}.field:last-child{margin-bottom:0}
+input[type=text],input[type=month],input[type=password],input[type=email],select,textarea{
+  width:100%;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:10px 13px;outline:none;transition:.15s}
+textarea{resize:vertical;min-height:84px;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--focus);background:var(--card)}
+::placeholder{color:var(--muted);opacity:.75}
+
+/* seg + tabs */
+.seg{display:inline-flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 16px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:600;font-size:13.5px}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+/* dropzone */
+.drop{border:1.6px dashed var(--line);border-radius:16px;padding:34px 20px;text-align:center;cursor:pointer;transition:.18s;background:var(--bg)}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop .ic{width:48px;height:48px;margin:0 auto 12px;border-radius:14px;display:grid;place-items:center;color:var(--accent);background:var(--accent-soft)}
+.drop b{display:block;font-size:15.5px}.drop span{color:var(--muted);font-size:13px}
+.file{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg)}
+.file .pdf{width:42px;height:48px;border-radius:7px;background:linear-gradient(160deg,#e5484d,#b4232a);color:#fff;font:800 11px var(--sans);display:grid;place-items:end center;padding-bottom:7px;letter-spacing:.04em;flex:none}
+.file .meta{flex:1;min-width:0}.file .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file .meta span{font-size:12.5px;color:var(--muted)}
+.x{border:0;background:var(--line2);width:30px;height:30px;border-radius:50%;cursor:pointer;color:var(--muted);font-size:18px;line-height:1}.x:hover{background:var(--bad-bg);color:var(--bad)}
+.examples{display:grid;gap:8px}
+.ex{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--bg)}
+.ex:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.ex input{accent-color:var(--accent)}
+
+/* tags */
+.tags{display:flex;flex-wrap:wrap;gap:7px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:7px 9px;cursor:text}
+.tags:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--focus);background:var(--card)}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);font-weight:600;font-size:13px;padding:3px 6px 3px 11px;border-radius:99px}
+.tag button{border:0;background:none;cursor:pointer;color:inherit;font-size:15px;line-height:1;padding:0 3px;opacity:.7}
+.tags input{flex:1;min-width:140px;border:0!important;box-shadow:none!important;background:none!important;padding:5px 4px!important}
+
+/* check chips */
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.chip{position:relative;border:1px solid var(--line);border-radius:13px;padding:12px 14px 12px 40px;cursor:pointer;background:var(--bg);transition:.15s;user-select:none}
+.chip input{position:absolute;opacity:0}
+.chip::before{content:"";position:absolute;left:13px;top:14px;width:17px;height:17px;border-radius:5px;border:1.6px solid var(--muted);transition:.15s}
+.chip:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.chip:has(input:checked)::before{background:var(--accent);border-color:var(--accent);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4l3 3 6-6.4' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.chip b{display:block;font-size:14px}.chip span{font-size:12.5px;color:var(--muted);line-height:1.35;display:block}
+.chip.lock{cursor:not-allowed;opacity:.55;border-style:dashed}.chip.lock::before{border-style:dashed}
+.chip.lock b::after{content:" · not checked";font-weight:500;color:var(--muted);font-size:12px}
+.rowlinks{display:flex;gap:14px;margin:12px 0 0;font-size:13px}
+.link{border:0;background:none;color:var(--accent);cursor:pointer;font-weight:600;padding:0}.link:hover{text-decoration:underline}
+
+/* details */
+details{border-top:1px solid var(--line2);margin-top:6px}
+details summary{list-style:none;cursor:pointer;padding:14px 0 4px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--ink2)}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:.2s;margin-right:4px}
+details[open] summary::after{transform:rotate(-135deg)}
+.range{display:flex;align-items:center;gap:14px}.range input{flex:1;accent-color:var(--accent)}.range output{font:700 15px var(--mono);width:22px;text-align:right}
+.counter{font-size:12px;color:var(--muted);text-align:right;margin-top:5px}
+
+/* aside */
+.aside{position:sticky;top:20px}
+.aside .card{padding:22px}
+.aside h3{margin:0 0 14px;font:600 16px var(--serif)}
+.check{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px;font-size:13.5px}
+.check li{display:flex;gap:10px;align-items:flex-start;color:var(--muted)}
+.check li .b{flex:none;width:18px;height:18px;border-radius:50%;border:1.6px solid var(--line);display:grid;place-items:center;font-size:11px;margin-top:2px}
+.check li.ok{color:var(--ink)}.check li.ok .b{background:var(--ok);border-color:var(--ok);color:#fff}
+.check li small{display:block;color:var(--muted);font-size:12px}
+.btn{width:100%;border:0;cursor:pointer;font-weight:700;font-size:15.5px;padding:14px 18px;border-radius:13px;color:#fff;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 10px 22px -10px var(--accent2);transition:.15s;display:flex;align-items:center;justify-content:center;gap:9px}
+.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none;width:auto;padding:9px 15px;font-size:13.5px;font-weight:600}
+.btn.ghost:hover:not(:disabled){background:var(--bg);transform:none;filter:none}
+.fine{font-size:12.5px;color:var(--muted);margin:12px 2px 0;line-height:1.5}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:11px;padding:10px 13px;font-size:13.5px;margin-top:12px;display:none}
+
+/* run view */
+.panel{max-width:760px;margin:10px auto 70px}
+.steps{display:grid;gap:0;margin:8px 0 22px}
+.step{display:flex;gap:16px;position:relative;padding-bottom:22px}
+.step:last-child{padding-bottom:0}
+.step::before{content:"";position:absolute;left:15px;top:32px;bottom:2px;width:2px;background:var(--line)}
+.step:last-child::before{display:none}
+.step .b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid var(--line);background:var(--card);color:var(--muted);z-index:1}
+.step.active .b{border-color:var(--accent);color:var(--accent);box-shadow:0 0 0 5px var(--focus)}
+.step.active .b::after{content:"";width:12px;height:12px;border-radius:50%;border:2.5px solid var(--accent);border-top-color:transparent;animation:spin .8s linear infinite;position:absolute}
+.step.active .b span{opacity:0}
+.step.done .b{background:var(--ok);border-color:var(--ok);color:#fff}.step.done::before{background:var(--ok)}
+.step b.t{display:block;font-size:15.5px}.step span.d{color:var(--muted);font-size:13.5px}
+.step:not(.active):not(.done) b.t{color:var(--muted)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.timer{font:600 13px var(--mono);color:var(--muted)}
+.log{background:#0e1217;color:#aeb7c4;border-radius:13px;padding:14px 16px;font:12px/1.65 var(--mono);max-height:210px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.fail{border:1px solid var(--bad);background:var(--bad-bg);border-radius:15px;padding:18px 20px;margin-bottom:18px}
+.fail h3{margin:0 0 6px;color:var(--bad);font:600 17px var(--serif)}.fail code{display:block;margin:10px 0;padding:10px 12px;background:rgba(0,0,0,.07);border-radius:9px;font:12.5px var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.fail ul{margin:6px 0 0;padding-left:20px;color:var(--ink2);font-size:13.5px}
+
+/* results */
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:6px 0 20px}
+.rhead h1{font:600 clamp(28px,4vw,40px)/1.1 var(--serif);letter-spacing:-.02em;margin:0}
+.rhead p{margin:6px 0 0;color:var(--muted);font-size:13.5px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px 18px;box-shadow:var(--shadow)}
+.tile small{display:block;color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.tile .v{font:600 30px/1.1 var(--serif);letter-spacing:-.01em}
+.tile .v.sm{font-size:18px;line-height:1.3;padding-top:4px}
+.tile.bad .v{color:var(--bad)}.tile.ok .v{color:var(--ok)}.tile.warn .v{color:var(--warn)}
+.dots{display:flex;gap:5px;margin-top:9px}.dots i{width:100%;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.pill.verified{background:var(--ok-bg);color:var(--ok)}.pill.contradicted{background:var(--bad-bg);color:var(--bad)}
+.pill.unverified{background:var(--warn-bg);color:var(--warn)}.pill.not_checked{background:var(--na-bg);color:var(--na)}
+.pill.take{background:var(--ok-bg);color:var(--ok)}.pill.more{background:var(--warn-bg);color:var(--warn)}.pill.pass{background:var(--bad-bg);color:var(--bad)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs button{border:0;background:none;cursor:pointer;padding:11px 16px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-size:14.5px}
+.tabs button.on{color:var(--accent);border-color:var(--accent)}
+.tabs .n{font-size:11.5px;background:var(--line2);padding:1px 8px;border-radius:99px;margin-left:6px;color:var(--ink2)}
+.flag{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:13px;padding:16px 18px;margin-bottom:12px}
+.flag.soft{border-left-color:var(--warn)}
+.flag h4{margin:0 0 6px;font-size:15px;font-weight:600}.flag .where{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.flag .diff{background:var(--bad-bg);color:var(--bad);padding:8px 12px;border-radius:9px;font-size:13.5px;margin:8px 0}
+.flag p{margin:6px 0 0;color:var(--ink2);font-size:14px}
+.empty{padding:34px;text-align:center;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:15px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar input{max-width:300px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}.filters button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 13px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+.filters button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table.claims{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:15px;overflow:hidden;font-size:13.5px}
+.claims th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:11px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.claims td{padding:13px 14px;border-bottom:1px solid var(--line2);vertical-align:top}.claims tr:last-child td{border:0}
+.claims td.c{min-width:260px}.claims .ev{color:var(--ink2);font-size:13px}.claims .src{font-size:12px;margin-top:5px}.claims .src a{color:var(--accent);margin-right:10px;text-decoration:none}
+.claims .ty{font-size:12px;color:var(--muted)}
+.scroll{overflow-x:auto}
+.memo{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:30px 36px;box-shadow:var(--shadow);max-width:860px}
+.memo h1{font:600 28px/1.2 var(--serif);margin:0 0 14px}.memo h2{font:600 20px var(--serif);margin:28px 0 10px;padding-top:6px}.memo h3{font-size:16px;margin:18px 0 6px}
+.memo p,.memo li{color:var(--ink2);line-height:1.65}.memo blockquote{margin:14px 0;padding:10px 16px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;color:var(--ink2);font-size:14px}
+.memo table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0}.memo th,.memo td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}.memo th{background:var(--bg)}
+.memo a{color:var(--accent)}.memo code{font:12.5px var(--mono);background:var(--bg);padding:1px 6px;border-radius:5px}.memo hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.hidden{display:none!important}
+@media print{header.top,.actions,.tabs,.toolbar,body::before{display:none!important}.memo{box-shadow:none;border:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3c0 6 12 6 12 12s-12 6-12 6M18 3c0 6-12 6-12 12s12 6 12 6M8 7.5h8M8 16.5h8"/></svg></div>
+      <div><b>Pitch Screener</b><span>Biotech deck fact-checker</span></div>
+    </div>
+    <div class="engine-pill"><i class="dot"></i><span id="enginePill">Connecting…</span></div>
+  </header>
+
+  <!-- ============ FORM ============ -->
+  <div id="viewForm">
+    <div class="hero">
+      <h1>Deck in. Every claim checked. <em>A human makes the call.</em></h1>
+      <p>Upload a biotech pitch deck and the agent checks each trial, enrolment, efficacy and competitor claim against ClinicalTrials.gov and PubMed, then drafts a screening memo against your fund thesis.</p>
+      <div class="flow"><i><b>1</b> Read slides</i><i><b>2</b> Check claims</i><i><b>3</b> Score vs thesis</i><i><b>4</b> Draft memo</i></div>
+    </div>
+
+    <div class="layout">
+      <div>
+        <!-- 1 deck -->
+        <section class="card">
+          <h2><span class="num">1</span> Pitch deck</h2>
+          <p class="sub">A PDF export of the deck. Up to 100 MB.</p>
+          <div class="seg" id="srcSeg" style="margin-bottom:16px">
+            <button class="on" data-src="upload" type="button">Upload a deck</button>
+            <button data-src="example" type="button" id="exBtn">Example decks</button>
+          </div>
+          <div id="srcUpload">
+            <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a PDF">
+              <div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg></div>
+              <b>Drop the deck here, or click to browse</b><span>PDF only</span>
+            </div>
+            <div class="file hidden" id="fileBox"><div class="pdf">PDF</div><div class="meta"><b id="fName"></b><span id="fSize"></span></div><button class="x" id="fClear" type="button" aria-label="Remove file">×</button></div>
+            <input type="file" id="fileIn" accept="application/pdf,.pdf" hidden>
+          </div>
+          <div id="srcExample" class="examples hidden"></div>
+        </section>
+
+        <!-- 2 about -->
+        <section class="card">
+          <h2><span class="num">2</span> About the deck <span class="opt">optional</span></h2>
+          <p class="sub">Context the agent can't reliably read off the slides. Everything here sharpens the checks.</p>
+          <div class="grid2">
+            <div class="field"><label class="f" for="company">Company name <span class="hint">· auto-detected if blank</span></label><input type="text" id="company" placeholder="e.g. Pyxis Oncology"></div>
+            <div class="field"><label class="f" for="deckDate">Deck date</label><input type="month" id="deckDate"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label class="f" for="round">Financing round</label>
+              <select id="round"><option value="">Not stated</option><option>Pre-seed</option><option>Seed</option><option>Series A</option><option>Series B</option><option>Series C or later</option><option>Crossover / pre-IPO</option></select></div>
+            <div class="field"><label class="f" for="raise">Raise <span class="hint">· $M, if stated</span></label><input type="text" id="raise" inputmode="decimal" placeholder="e.g. 25"></div>
+          </div>
+          <div class="field"><label class="f">Aliases <span class="hint">· drug code names, former company names. Helps when a drug was renamed.</span></label>
+            <div class="tags" id="tagBox"><input type="text" id="tagIn" placeholder="Type a name and press Enter"></div></div>
+        </section>
+
+        <!-- 3 scope -->
+        <section class="card">
+          <h2><span class="num">3</span> What to check</h2>
+          <p class="sub">Each ticked type is verified against public sources and labelled verified, contradicted or unverified.</p>
+          <div class="chips" id="chips"></div>
+          <div class="rowlinks"><button class="link" id="allOn" type="button">Select all</button><button class="link" id="allOff" type="button">Clear</button></div>
+          <div class="field" style="margin-top:20px"><label class="f" for="notes">Analyst notes <span class="hint">· anything to probe or keep in mind. Flows into the verifier and the founder questions.</span></label>
+            <textarea id="notes" placeholder="e.g. Their Phase 2 claim looks early. Check whether the combination arm has really enrolled."></textarea></div>
+        </section>
+
+        <!-- 4 thesis + engine -->
+        <section class="card">
+          <h2><span class="num">4</span> Fund thesis &amp; engine</h2>
+          <p class="sub">The memo scores the deck against this thesis.</p>
+          <div class="field"><label class="f" for="analyst">Analyst name <span class="hint">· shown on the memo</span></label><input type="text" id="analyst" placeholder="Your name"></div>
+          <details id="thesisBox"><summary>Fund thesis <span class="opt" id="thesisState">default</span></summary>
+            <div style="padding-top:10px"><textarea id="thesis" style="min-height:260px;font:13px/1.55 var(--mono)"></textarea>
+            <div class="counter"><button class="link" id="thesisReset" type="button">Reset to default</button> · <span id="thesisCount"></span></div></div></details>
+          <details><summary>Engine settings</summary>
+            <div style="padding-top:12px">
+              <div class="field"><label class="f">How the agent reaches Claude</label>
+                <div class="seg" id="beSeg"><button data-be="claude_code" type="button">Claude Code login</button><button data-be="api" type="button">Anthropic API key</button></div>
+                <p class="fine" id="beHelp"></p></div>
+              <div class="field hidden" id="keyField"><label class="f" for="apiKey">API key <span class="hint">· used for this run only, never saved</span></label><input type="password" id="apiKey" placeholder="sk-ant-…" autocomplete="off"></div>
+              <div class="grid2">
+                <div class="field"><label class="f" for="model">Model</label><select id="model"></select></div>
+                <div class="field"><label class="f" for="workers">Parallel calls</label><div class="range"><input type="range" id="workers" min="1" max="8" step="1"><output id="workersOut"></output></div>
+                  <p class="fine" style="margin-top:4px">Lower it if you hit usage limits.</p></div>
+              </div>
+              <div class="field"><label class="f" for="ncbi">NCBI email <span class="hint">· PubMed asks for one with each request</span></label><input type="email" id="ncbi" placeholder="you@example.com"></div>
+            </div></details>
+        </section>
+      </div>
+
+      <aside class="aside">
+        <div class="card">
+          <h3>Ready to screen?</h3>
+          <ul class="check" id="checklist"></ul>
+          <button class="btn" id="go" disabled type="button">Screen this deck <span aria-hidden="true">→</span></button>
+          <div class="err" id="formErr"></div>
+          <p class="fine">Usually 4–10 minutes per deck. Each run uses model credits or your Claude usage allowance. The agent only labels claims. It never decides whether to invest.</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ============ RUN ============ -->
+  <div id="viewRun" class="panel hidden">
+    <div class="hero" style="padding-bottom:10px"><h1 id="runTitle">Screening <em id="runName"></em></h1>
+      <p><span class="timer" id="timer">0:00</span> &nbsp;·&nbsp; You can leave this tab open. Results appear here when it's done.</p></div>
+    <div class="card">
+      <div class="steps" id="steps"></div>
+      <div class="log" id="log">Starting…</div>
+      <div style="margin-top:16px;display:flex;gap:10px"><button class="btn ghost" id="cancel" type="button">Cancel run</button></div>
+    </div>
+    <div id="failBox"></div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <div id="viewRes" class="hidden" style="padding-bottom:70px">
+    <div class="rhead">
+      <div><h1 id="rCompany"></h1><p id="rSub"></p></div>
+      <div class="actions">
+        <button class="btn ghost" id="dlMemo" type="button">Download memo</button>
+        <button class="btn ghost" id="dlJson" type="button">Download data</button>
+        <button class="btn ghost" id="print" type="button">Print</button>
+        <button class="btn ghost" id="again" type="button">Screen another</button>
+      </div>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="tabFlags"></div>
+    <div id="tabClaims" class="hidden"></div>
+    <div id="tabMemo" class="hidden"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CHECKS = [
+  {id:"trial", t:"Trial registry", d:"NCT IDs, phase, status, sponsor"},
+  {id:"efficacy", t:"Efficacy results", d:"Response rates, survival, safety numbers"},
+  {id:"enrolment", t:"Enrolment", d:"Patient counts against the registry"},
+  {id:"competitor_landscape", t:"Competitor landscape", d:"Looks for same-target rivals the slide omits"},
+  {id:"market", t:"Market size", d:"Flags only implausible figures"},
+];
+const LOCKED = [["patent","Patents"],["regulatory","Regulatory designations"],["financial","Cash and runway"],["company","Company history"]];
+const MODELS = {
+  claude_code: [["sonnet","Sonnet (balanced)"],["opus","Opus (most thorough)"],["haiku","Haiku (fastest)"]],
+  api: [["claude-sonnet-5-5","Sonnet 5.5 (balanced)"],["claude-opus-5-5","Opus 5.5 (most thorough)"],["claude-haiku-5-5","Haiku 5.5 (fastest)"]],
+};
+const STEPS = [
+  ["Reading slides","Each slide is rendered and read by a vision model; claims are pulled out as structured data."],
+  ["Checking claims","The agent looks every claim up in ClinicalTrials.gov and PubMed and records one label."],
+  ["Writing the memo","Labels are combined with your fund thesis into a screening memo."],
+];
+const S = {src:"upload", file:null, example:"", aliases:[], backend:"claude_code", defaults:null, thesisDefault:"", job:null, poll:null, tick:null, result:null};
+const LS = "pitchScreener.v1";
+
+/* ---------- helpers ---------- */
+const fmtSize = b => b > 1e6 ? (b/1e6).toFixed(1)+" MB" : Math.max(1,Math.round(b/1e3))+" KB";
+const fmtTime = s => Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
+function show(view){ for (const v of ["viewForm","viewRun","viewRes"]) $("#"+v).classList.toggle("hidden", v!==view); window.scrollTo({top:0}); }
+
+/* ---------- init ---------- */
+async function init(){
+  $("#chips").innerHTML = CHECKS.map(c => `<label class="chip"><input type="checkbox" value="${c.id}" checked><b>${c.t}</b><span>${c.d}</span></label>`).join("")
+    + LOCKED.map(([id,t]) => `<label class="chip lock" title="The agent has no public source to check this against"><input type="checkbox" disabled><b>${t}</b><span>Extracted, not verified</span></label>`).join("");
+  try { S.defaults = await (await fetch("/api/defaults")).json(); } catch { S.defaults = {thesis:"",backend:"claude_code",workers:3,examples:[],ncbi_email:""}; }
+  const d = S.defaults;
+  S.thesisDefault = d.thesis;
+  S.backend = d.backend === "api" ? "api" : "claude_code";
+  $("#workers").value = d.workers; $("#ncbi").value = d.ncbi_email || "";
+  $("#thesis").value = d.thesis;
+  // examples
+  if (d.examples.length){
+    $("#srcExample").innerHTML = d.examples.map((n,i) => `<label class="ex"><input type="radio" name="ex" value="${esc(n)}" ${i===0?"checked":""}><div><b>${esc(n.replace(/\.pdf$/i,"").replace(/^\d+_/,"").replace(/_/g," "))}</b><div class="fine" style="margin:0">${esc(n)}</div></div></label>`).join("");
+    S.example = d.examples[0];
+  } else { $("#exBtn").classList.add("hidden"); }
+  restore(); setBackend(S.backend); renderTags(); updateThesisState(); bind(); refresh();
+  const m = location.hash.match(/job=([a-f0-9]{12})/); if (m) openJob(m[1]);
+}
+
+function save(){
+  const v = {company:$("#company").value, deckDate:$("#deckDate").value, round:$("#round").value, raise:$("#raise").value, notes:$("#notes").value,
+    analyst:$("#analyst").value, aliases:S.aliases, backend:S.backend, model:$("#model").value, workers:$("#workers").value, ncbi:$("#ncbi").value,
+    checks:[...document.querySelectorAll("#chips input:not(:disabled)")].filter(i=>i.checked).map(i=>i.value),
+    thesis: $("#thesis").value === S.thesisDefault ? null : $("#thesis").value};
+  try { localStorage.setItem(LS, JSON.stringify(v)); } catch {}
+}
+function restore(){
+  let v; try { v = JSON.parse(localStorage.getItem(LS) || "null"); } catch {}
+  if (!v) return;
+  $("#company").value = v.company||""; $("#deckDate").value = v.deckDate||""; $("#round").value = v.round||""; $("#raise").value = v.raise||"";
+  $("#notes").value = v.notes||""; $("#analyst").value = v.analyst||""; S.aliases = v.aliases||[];
+  if (v.backend) S.backend = v.backend;
+  if (v.workers) $("#workers").value = v.workers; if (v.ncbi) $("#ncbi").value = v.ncbi;
+  if (v.thesis) $("#thesis").value = v.thesis;
+  if (v.checks) document.querySelectorAll("#chips input:not(:disabled)").forEach(i => i.checked = v.checks.includes(i.value));
+  S._model = v.model;
+}
+
+/* ---------- bindings ---------- */
+function bind(){
+  document.querySelectorAll("#srcSeg button").forEach(b => b.onclick = () => {
+    S.src = b.dataset.src; document.querySelectorAll("#srcSeg button").forEach(x => x.classList.toggle("on", x===b));
+    $("#srcUpload").classList.toggle("hidden", S.src!=="upload"); $("#srcExample").classList.toggle("hidden", S.src!=="example"); refresh();
+  });
+  document.querySelectorAll('input[name=ex]').forEach(r => r.onchange = () => { S.example = r.value; refresh(); });
+  const drop = $("#drop"), fin = $("#fileIn");
+  drop.onclick = () => fin.click();
+  drop.onkeydown = e => { if (e.key==="Enter"||e.key===" ") { e.preventDefault(); fin.click(); } };
+  fin.onchange = () => setFile(fin.files[0]);
+  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
+  $("#fClear").onclick = () => { S.file = null; fin.value = ""; refresh(); };
+  // tags
+  const ti = $("#tagIn");
+  ti.onkeydown = e => {
+    if (e.key==="Enter"||e.key===",") { e.preventDefault(); addTag(ti.value); }
+    else if (e.key==="Backspace" && !ti.value && S.aliases.length) { S.aliases.pop(); renderTags(); save(); }
+  };
+  ti.onblur = () => addTag(ti.value);
+  $("#tagBox").onclick = () => ti.focus();
+  $("#allOn").onclick = () => { document.querySelectorAll("#chips input:not(:disabled)").forEach(i => i.checked = true); refresh(); };
+  $("#allOff").onclick = () => { document.querySelectorAll("#chips input:not(:disabled)").forEach(i => i.checked = false); refresh(); };
+  document.querySelectorAll("#beSeg button").forEach(b => b.onclick = () => setBackend(b.dataset.be));
+  $("#workers").oninput = () => { $("#workersOut").textContent = $("#workers").value; save(); };
+  $("#thesis").oninput = () => { updateThesisState(); refresh(); };
+  $("#thesisReset").onclick = () => { $("#thesis").value = S.thesisDefault; updateThesisState(); refresh(); };
+  document.querySelectorAll("input,select,textarea").forEach(el => el.addEventListener("change", () => { save(); refresh(); }));
+  document.querySelectorAll("input[type=text],textarea").forEach(el => el.addEventListener("input", () => { save(); refresh(); }));
+  $("#go").onclick = submit;
+  $("#cancel").onclick = cancelJob;
+  $("#again").onclick = () => { history.replaceState(null,"","#"); show("viewForm"); };
+  $("#workersOut").textContent = $("#workers").value;
+}
+function setFile(f){
+  if (!f) return;
+  const err = $("#formErr"); err.style.display = "none";
+  if (!/pdf$/i.test(f.name) && f.type !== "application/pdf"){ err.textContent = "That isn't a PDF. Export the deck as a PDF first."; err.style.display = "block"; return; }
+  if (f.size > 100e6){ err.textContent = "That file is over 100 MB."; err.style.display = "block"; return; }
+  S.file = f; refresh();
+}
+function addTag(v){
+  v = v.trim().replace(/,$/,"").trim(); $("#tagIn").value = "";
+  if (v && !S.aliases.some(a => a.toLowerCase()===v.toLowerCase()) && S.aliases.length < 30){ S.aliases.push(v); renderTags(); save(); }
+}
+function renderTags(){
+  document.querySelectorAll(".tag").forEach(t => t.remove());
+  $("#tagBox").insertAdjacentHTML("afterbegin", S.aliases.map((a,i) => `<span class="tag">${esc(a)}<button type="button" data-i="${i}" aria-label="Remove ${esc(a)}">×</button></span>`).join(""));
+  document.querySelectorAll(".tag button").forEach(b => b.onclick = e => { e.stopPropagation(); S.aliases.splice(+b.dataset.i,1); renderTags(); save(); });
+}
+function setBackend(b){
+  S.backend = b;
+  document.querySelectorAll("#beSeg button").forEach(x => x.classList.toggle("on", x.dataset.be===b));
+  $("#keyField").classList.toggle("hidden", b!=="api");
+  $("#beHelp").textContent = b==="api" ? "Uses the Anthropic API. Each deck costs real credits on the key you enter." : "Runs through the Claude Code app signed in on this computer, so no API key is needed.";
+  const cur = S._model;
+  $("#model").innerHTML = MODELS[b].map(([v,t]) => `<option value="${v}">${t}</option>`).join("");
+  if (cur && MODELS[b].some(m => m[0]===cur)) $("#model").value = cur;
+  $("#enginePill").textContent = b==="api" ? "Anthropic API" : "Claude Code login";
+  save(); refresh();
+}
+function updateThesisState(){
+  const t = $("#thesis").value, custom = t !== S.thesisDefault;
+  $("#thesisState").textContent = custom ? "edited" : "default";
+  $("#thesisCount").textContent = t.length.toLocaleString() + " characters";
+}
+
+/* ---------- readiness ---------- */
+function state(){
+  const checks = [...document.querySelectorAll("#chips input:not(:disabled)")].filter(i => i.checked).map(i => i.value);
+  return {
+    deck: S.src==="upload" ? !!S.file : !!S.example, checks, thesis: $("#thesis").value.trim().length > 40,
+    key: S.backend!=="api" || $("#apiKey").value.trim().length > 10 || S.defaults?.has_api_key,
+  };
+}
+function refresh(){
+  const s = state();
+  // file box
+  $("#drop").classList.toggle("hidden", !!S.file); $("#fileBox").classList.toggle("hidden", !S.file);
+  if (S.file){ $("#fName").textContent = S.file.name; $("#fSize").textContent = fmtSize(S.file.size); }
+  const item = (ok, t, small) => `<li class="${ok?"ok":""}"><span class="b">${ok?"✓":""}</span><div>${t}${small?`<small>${small}</small>`:""}</div></li>`;
+  $("#checklist").innerHTML =
+    item(s.deck, "Deck attached", s.deck ? (S.src==="upload" ? esc(S.file.name) : esc(S.example)) : "Upload a PDF or pick an example") +
+    item(s.checks.length>0, `${s.checks.length} claim type${s.checks.length===1?"":"s"} to check`, s.checks.length ? "" : "Tick at least one") +
+    item(s.thesis, "Fund thesis loaded", $("#thesis").value !== S.thesisDefault ? "Edited for this run" : "Using the default") +
+    item(!!s.key, S.backend==="api" ? "API key available" : "Claude Code login", S.backend==="api" && !s.key ? "Enter a key under Engine settings" : "");
+  $("#go").disabled = !(s.deck && s.checks.length && s.thesis && s.key);
+}
+
+/* ---------- submit ---------- */
+function readAsB64(file){
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+}
+async function submit(){
+  const err = $("#formErr"); err.style.display = "none";
+  const btn = $("#go"); btn.disabled = true; btn.firstChild.textContent = "Uploading… ";
+  const round = [$("#round").value, $("#raise").value.trim() ? "$"+$("#raise").value.trim().replace(/^\$/,"")+"M raise" : ""].filter(Boolean).join(", ");
+  const body = {
+    meta: {company:$("#company").value, deck_date:$("#deckDate").value, round, aliases:S.aliases, notes:$("#notes").value,
+           analyst:$("#analyst").value, check_types:state().checks, thesis: $("#thesis").value === S.thesisDefault ? "" : $("#thesis").value},
+    engine: {backend:S.backend, model:$("#model").value, workers:$("#workers").value, ncbi_email:$("#ncbi").value, api_key:$("#apiKey").value},
+  };
+  try {
+    if (S.src==="example") body.example = S.example; else { body.pdf_b64 = await readAsB64(S.file); body.filename = S.file.name; }
+    const r = await fetch("/api/screen", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || "The server refused the request.");
+    S.runName = S.src==="example" ? S.example : S.file.name; openJob(j.id, true);
+  } catch(e){ err.textContent = e.message; err.style.display = "block"; }
+  btn.firstChild.textContent = "Screen this deck "; refresh();
+}
+
+/* ---------- run view ---------- */
+function openJob(id, fresh){
+  S.job = id; history.replaceState(null,"","#job="+id);
+  $("#runName").textContent = (S.runName||"your deck").replace(/\.pdf$/i,""); $("#failBox").innerHTML = ""; $("#cancel").classList.remove("hidden");
+  $("#log").textContent = "Starting…"; show("viewRun"); renderSteps(1,"running");
+  clearInterval(S.poll); clearInterval(S.tick); S.t0 = Date.now(); S.elapsed = 0;
+  S.tick = setInterval(() => { $("#timer").textContent = fmtTime(S.elapsed + (Date.now()-S.t0)/1000); }, 500);
+  const poll = async () => {
+    let j; try { j = await (await fetch("/api/jobs/"+id)).json(); } catch { return; }
+    if (j.error && !j.status){ clearInterval(S.poll); clearInterval(S.tick); history.replaceState(null,"","#"); show("viewForm"); return; }
+    S.elapsed = j.elapsed; S.t0 = Date.now(); $("#timer").textContent = fmtTime(j.elapsed);
+    if (j.log.length){ const l = $("#log"), atEnd = l.scrollTop + l.clientHeight >= l.scrollHeight - 20; l.textContent = j.log.join("\n"); if (atEnd) l.scrollTop = l.scrollHeight; }
+    renderSteps(j.stage, j.status);
+    if (j.status !== "running"){
+      clearInterval(S.poll); clearInterval(S.tick);
+      if (j.status==="done") showResults(j.result);
+      else showFail(j);
+    }
+  };
+  poll(); S.poll = setInterval(poll, 1500);
+}
+function renderSteps(stage, status){
+  $("#steps").innerHTML = STEPS.map(([t,d],i) => {
+    const n = i+1, cls = status==="done" || stage>n ? "done" : (stage===n && status==="running" ? "active" : "");
+    return `<div class="step ${cls}"><div class="b"><span>${cls==="done"?"✓":n}</span></div><div><b class="t">${t}</b><span class="d">${d}</span></div></div>`;
+  }).join("");
+}
+async function cancelJob(){ if (S.job){ await fetch(`/api/jobs/${S.job}/cancel`, {method:"POST"}); } }
+function showFail(j){
+  $("#cancel").classList.add("hidden");
+  const e = j.error || "", tips = [];
+  if (j.status==="cancelled") { $("#failBox").innerHTML = `<div class="fail"><h3>Run cancelled</h3><button class="btn ghost" onclick="history.replaceState(null,'','#');show('viewForm')">Back to the form</button></div>`; return; }
+  if (/claude.*not found|No such file|FileNotFound/i.test(e)) tips.push("The <b>claude</b> command isn't installed or isn't on your PATH. Run <b>claude -p \"Say OK\"</b> in a terminal to test it.");
+  if (/login|auth|401|credential|api[_ ]?key/i.test(e)) tips.push("Sign-in or key problem. Re-run <b>claude</b> to log in, or check the API key under Engine settings.");
+  if (/limit|429|quota|credit|overloaded|rate/i.test(e)) tips.push("You may have hit a usage limit or run out of credits. Lower <b>Parallel calls</b> to 1 or 2 and retry.");
+  if (/timeout|timed out/i.test(e)) tips.push("A model call timed out. Retry with fewer parallel calls, or use a faster model.");
+  if (/fitz|pymupdf|pdf|cannot open/i.test(e)) tips.push("The PDF couldn't be opened. Try re-exporting it, or check it isn't password-protected.");
+  if (!tips.length) tips.push("Copy the message above and the log; it names the step that failed.");
+  $("#failBox").innerHTML = `<div class="fail"><h3>The run failed</h3><div>This is the actual error from the agent:</div><code>${esc(e)}</code><ul>${tips.map(t=>`<li>${t}</li>`).join("")}</ul>
+    <div style="margin-top:14px"><button class="btn ghost" onclick="history.replaceState(null,'','#');show('viewForm')">Back to the form</button></div></div>`;
+}
+
+/* ---------- results ---------- */
+const LABELS = {verified:"Verified", contradicted:"Contradicted", unverified:"Unverified", not_checked:"Not checked"};
+function showResults(r){
+  S.result = r; const sm = r.summary, claims = r.claims.claims || [], byId = Object.fromEntries(r.verdicts.map(v => [v.claim_id, v]));
+  const rows = claims.map(c => ({...c, v: byId[c.id] || {label:"not_checked"}}));
+  const cnt = k => rows.filter(x => x.v.label===k).length;
+  $("#rCompany").textContent = sm.company;
+  const m = sm.meta || {};
+  $("#rSub").textContent = [sm.deck, m.deck_date && "Deck "+m.deck_date, m.round, `${sm.n_claims} claims from ${r.claims.n_slides||"?"} slides`].filter(Boolean).join(" · ");
+  const rec = sm.recommendation || "", rc = /Take/.test(rec) ? "take" : /Pass/.test(rec) ? "pass" : "more";
+  const fit = sm.thesis_fit || 0, cost = sm.usage && sm.usage.cost_usd;
+  $("#tiles").innerHTML =
+    `<div class="tile"><small>Thesis fit</small><div class="v">${fit}<span style="font-size:17px;color:var(--muted)"> / 5</span></div><div class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=fit?"on":""}"></i>`).join("")}</div></div>
+     <div class="tile"><small>Suggested triage</small><div class="v sm"><span class="pill ${rc}" style="font-size:14px;padding:5px 13px">${esc(rec||"n/a")}</span></div></div>
+     <div class="tile ${cnt("contradicted")?"bad":""}"><small>Contradicted</small><div class="v">${cnt("contradicted")}</div></div>
+     <div class="tile ok"><small>Verified</small><div class="v">${cnt("verified")}</div></div>
+     <div class="tile warn"><small>Unverified</small><div class="v">${cnt("unverified")}</div></div>
+     <div class="tile"><small>Not checked</small><div class="v">${cnt("not_checked")}</div></div>
+     <div class="tile"><small>Minutes</small><div class="v">${sm.minutes ?? "–"}</div></div>
+     ${cost ? `<div class="tile"><small>API cost</small><div class="v">$${Number(cost).toFixed(2)}</div></div>` : ""}`;
+  const flagged = rows.filter(x => x.v.label==="contradicted"), softer = rows.filter(x => (x.v.missing_competitors||[]).length && x.v.label!=="contradicted");
+  const tabs = [["Flags", flagged.length + softer.length],["All claims", rows.length],["Memo",null]];
+  $("#tabs").innerHTML = tabs.map(([t,n],i) => `<button data-t="${i}" class="${i===0?"on":""}">${t}${n!=null?`<span class="n">${n}</span>`:""}</button>`).join("");
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.toggle("on", x===b));
+    ["tabFlags","tabClaims","tabMemo"].forEach((id,i) => $("#"+id).classList.toggle("hidden", i!==+b.dataset.t));
+  });
+  // flags
+  const flagCard = (x, soft) => `<div class="flag ${soft?"soft":""}"><div class="where">Slide ${esc(x.slide)} · ${esc(x.claim_type)} <span class="pill ${esc(x.v.label)}" style="margin-left:6px">${LABELS[x.v.label]||esc(x.v.label)}</span></div>
+    <h4>${esc(x.claim_text)}</h4>${x.v.discrepancy ? `<div class="diff"><b>Discrepancy:</b> ${esc(x.v.discrepancy)}</div>` : ""}
+    ${(x.v.missing_competitors||[]).length ? `<p><b>Missing from the slide:</b> ${x.v.missing_competitors.map(esc).join(", ")}</p>` : ""}
+    <p>${esc(x.v.evidence||"")}</p>${srcLinks(x.v.sources)}</div>`;
+  const topFlags = (sm.top_red_flags||[]).length ? `<div class="flag soft"><h4>Top red flags from the memo</h4><ul style="margin:6px 0 0;padding-left:20px;color:var(--ink2)">${sm.top_red_flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul></div>` : "";
+  $("#tabFlags").innerHTML = (flagged.length ? flagged.map(x=>flagCard(x,false)).join("") : `<div class="empty"><b>No claims were contradicted.</b><br>That does not mean the deck is clean: ${cnt("unverified")} claims could not be verified either way.</div>`)
+    + softer.map(x=>flagCard(x,true)).join("") + topFlags;
+  // claims
+  $("#tabClaims").innerHTML = `<div class="toolbar"><div class="filters" id="flt">${["all","contradicted","verified","unverified","not_checked"].map((k,i)=>`<button data-k="${k}" class="${i===0?"on":""}">${k==="all"?"All":LABELS[k]}</button>`).join("")}</div><input type="text" id="q" placeholder="Search claims…"></div>
+    <div class="scroll"><table class="claims"><thead><tr><th>Slide</th><th>Claim</th><th>Label</th><th>Evidence</th></tr></thead><tbody id="cb"></tbody></table></div>`;
+  const draw = () => {
+    const k = document.querySelector("#flt .on").dataset.k, q = $("#q").value.toLowerCase();
+    const list = rows.filter(x => (k==="all"||x.v.label===k) && (!q || (x.claim_text+" "+(x.v.evidence||"")).toLowerCase().includes(q)));
+    $("#cb").innerHTML = list.map(x => `<tr><td>${esc(x.slide)}</td><td class="c">${esc(x.claim_text)}<div class="ty">${esc(x.claim_type)}${x.nct_id?" · "+esc(x.nct_id):""}${x.from_chart?" · from chart":""}</div></td>
+      <td><span class="pill ${esc(x.v.label)}">${LABELS[x.v.label]||esc(x.v.label)}</span>${x.v.confidence?`<div class="ty" style="margin-top:4px">${esc(x.v.confidence)} confidence</div>`:""}</td>
+      <td class="ev">${esc(x.v.discrepancy || x.v.evidence || "")}${srcLinks(x.v.sources)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty" style="border:0">No claims match.</td></tr>`;
+  };
+  document.querySelectorAll("#flt button").forEach(b => b.onclick = () => { document.querySelectorAll("#flt button").forEach(x=>x.classList.toggle("on",x===b)); draw(); });
+  $("#q").oninput = draw; draw();
+  $("#tabMemo").innerHTML = `<article class="memo">${md(r.memo)}</article>`;
+  ["tabFlags","tabClaims","tabMemo"].forEach((id,i) => $("#"+id).classList.toggle("hidden", i!==0));
+  $("#dlMemo").onclick = () => dl(r.memo, `${slug(sm.company)}-screening-memo.md`, "text/markdown");
+  $("#dlJson").onclick = () => dl(JSON.stringify({summary:sm, claims, verdicts:r.verdicts}, null, 2), `${slug(sm.company)}-screening.json`, "application/json");
+  $("#print").onclick = () => { document.querySelectorAll("#tabs button")[2].click(); window.print(); };
+  show("viewRes");
+}
+const slug = s => String(s||"deck").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function dl(text, name, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function srcLinks(s){
+  s = (s||[]).filter(u => /^https?:\/\//.test(u)); if (!s.length) return "";
+  return `<div class="src">${s.slice(0,4).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,"").slice(0,48))}</a>`).join("")}</div>`;
+}
+
+/* ---------- tiny markdown renderer (escapes first) ---------- */
+function md(src){
+  const inline = t => esc(t).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g,"$1<i>$2</i>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const L = String(src||"").split("\n"); let out = "", i = 0;
+  while (i < L.length){
+    const l = L[i];
+    if (!l.trim()){ i++; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))){ out += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; i++; }
+    else if (/^\s*(---+|\*\*\*+)\s*$/.test(l)){ out += "<hr>"; i++; }
+    else if (/^>/.test(l)){ let b = []; while (i<L.length && /^>/.test(L[i])) b.push(L[i++].replace(/^>\s?/,"")); out += `<blockquote>${inline(b.join(" "))}</blockquote>`; }
+    else if (/^\s*\|/.test(l) && /^\s*\|?[\s:|-]+\|/.test(L[i+1]||"")){
+      const cells = r => r.trim().replace(/^\||\|$/g,"").split("|").map(c => c.trim()); const head = cells(l); i += 2; let body = "";
+      while (i<L.length && /^\s*\|/.test(L[i])) body += "<tr>"+cells(L[i++]).map(c=>`<td>${inline(c)}</td>`).join("")+"</tr>";
+      out += `<table><thead><tr>${head.map(c=>`<th>${inline(c)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+    else if (/^\s*([-*]|\d+\.)\s+/.test(l)){
+      const ord = /^\s*\d+\./.test(l); let items = "";
+      while (i<L.length && /^\s*([-*]|\d+\.)\s+/.test(L[i])) items += `<li>${inline(L[i++].replace(/^\s*([-*]|\d+\.)\s+/,""))}</li>`;
+      out += ord ? `<ol>${items}</ol>` : `<ul>${items}</ul>`;
+    }
+    else { let p = []; while (i<L.length && L[i].trim() && !/^(#{1,4}\s|>|\s*\||\s*([-*]|\d+\.)\s+)/.test(L[i])) p.push(L[i++]); out += `<p>${inline(p.join(" "))}</p>`; }
+  }
+  return out;
+}
+
+init();
+</script>
+</body>
+</html>

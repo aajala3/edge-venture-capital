@@ -1,0 +1,18 @@
+.env
+__pycache__/
+*.pyc
+outputs/**/slides/
+.DS_Store
+.venv/
+outputs/_llm_images/
+outputs/baseline_slides/
+
+# v9: per-run caches and test cache
+outputs/**/slide_cache/
+outputs/**/verdict_cache/
+.pytest_cache/
+backup_v8/
+# altered decks and run outputs are not published
+data/*
+!data/.gitkeep
+outputs/
