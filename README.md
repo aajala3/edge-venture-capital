@@ -5,6 +5,8 @@
 
 MIT 15.071 The AI Edge · Project 2 · Felix Humphries, Abby Wu, Maria Imbett, Afis Ajala
 
+**Slides:** [full deck (PDF)](slides/edge_venture_capital.pdf) · [2-minute video deck (PDF)](slides/edge_venture_capital_4slide.pdf); PowerPoint files are in `slides/`.
+
 ## How it works
 
 ```
@@ -79,6 +81,7 @@ eval/     alter_deck.py, replant_image_deck.py, baseline.py, score.py
 tests/    offline unit tests (fake Claude, fake registry)
 web/      index.html (served by server.py)
 docs/     architecture diagram, deck sources
+slides/   presentation decks (.pptx and .pdf)
 ```
 
 ## Limitations and next steps
